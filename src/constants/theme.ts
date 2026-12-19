@@ -24,6 +24,12 @@ export const Colors = {
   },
 } as const;
 
+export const Brand = {
+  primary: '#208AEF',
+  success: '#2EA043',
+  danger: '#D1242F',
+} as const;
+
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({

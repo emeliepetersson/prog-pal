@@ -1,0 +1,57 @@
+name: Preview
+
+# Runs on every push to main (requires the GitHub repo to be linked to the
+# project on expo.dev).
+#
+# - Native code unchanged -> publish an OTA update to the "preview" channel,
+#   which the installed preview build picks up.
+# - Native code changed (new fingerprint) -> make a new preview build to install.
+#
+# Android only for now. Add the iOS jobs once the Apple Developer account and
+# iOS credentials are set up.
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  typecheck:
+    name: Typecheck
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - run: npm run typecheck
+
+  fingerprint:
+    name: Fingerprint
+    needs: [typecheck]
+    type: fingerprint
+    environment: preview
+
+  get_android_build:
+    name: Check for existing Android build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      profile: preview
+      platform: android
+
+  build_android:
+    name: Build Android preview
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: preview
+
+  update_android:
+    name: Publish OTA update (Android)
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      channel: preview
+      platform: android
