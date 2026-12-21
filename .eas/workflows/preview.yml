@@ -7,8 +7,8 @@ name: Preview
 #   which the installed preview build picks up.
 # - Native code changed (new fingerprint) -> make a new preview build to install.
 #
-# Android only for now. Add the iOS jobs once the Apple Developer account and
-# iOS credentials are set up.
+# iOS builds are ad hoc (internal distribution). The ad hoc profile is refreshed
+# from Apple on every build, so devices registered with Expo are included.
 
 on:
   push:
@@ -16,11 +16,12 @@ on:
 
 jobs:
   typecheck:
-    name: Typecheck
+    name: Typecheck and lint
     steps:
       - uses: eas/checkout
       - uses: eas/install_node_modules
       - run: npm run typecheck
+      - run: npm run lint
 
   fingerprint:
     name: Fingerprint
@@ -55,3 +56,32 @@ jobs:
     params:
       channel: preview
       platform: android
+
+  get_ios_build:
+    name: Check for existing iOS build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      profile: preview
+      platform: ios
+
+  build_ios:
+    name: Build iOS preview
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: preview
+      refresh_ad_hoc_provisioning_profile: true
+
+  update_ios:
+    name: Publish OTA update (iOS)
+    needs: [get_ios_build]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      channel: preview
+      platform: ios
