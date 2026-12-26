@@ -16,3 +16,16 @@ The app picks the project at runtime from the EAS Update channel, see `src/lib/e
 - Migrations run against dev first and against prod only on release.
 - Never commit the secret key (`sb_secret_...`) or the database password.
 - No real client data in dev.
+
+## How migrations are applied
+
+`.github/workflows/supabase-migrations.yml`:
+
+- **dev**: automatically on push to `main` when `supabase/migrations/` changes.
+- **prod**: manually, GitHub → Actions → *Supabase migrations* → *Run workflow* → target `prod`.
+
+## Auth setup (per project, in the Supabase dashboard)
+
+- Sign-in: email + one-time code (no passwords). Same flow for PTs and clients.
+- Custom SMTP must be configured (the built-in sender only reaches team members and can't use custom templates on the free plan).
+- Email templates *Magic link* and *Confirm sign up* must contain `{{ .Token }}` and no link.
