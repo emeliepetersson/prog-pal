@@ -21,7 +21,7 @@ The app picks the project at runtime from the EAS Update channel, see `src/lib/e
 
 `.github/workflows/supabase-migrations.yml`:
 
-- **dev**: automatically on push to `main` when `supabase/migrations/` changes.
+- **dev**: automatically on push to `main` when `supabase/migrations/` changes. Uses the session pooler URL in the `SUPABASE_DB_URL_DEV` secret.
 - **prod**: manually, GitHub → Actions → *Supabase migrations* → *Run workflow* → target `prod`.
 
 ## Auth setup (per project, in the Supabase dashboard)

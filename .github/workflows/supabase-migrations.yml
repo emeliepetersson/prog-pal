@@ -3,10 +3,12 @@ name: Supabase migrations
 # dev:  runs automatically when migrations change on main.
 # prod: run manually from the Actions tab ("Run workflow" -> target: prod).
 #
+# Connects through Supabase's session pooler (IPv4), because GitHub runners
+# can't reach the direct database host (IPv6 only).
+#
 # Required repository secrets (Settings -> Secrets and variables -> Actions):
-#   SUPABASE_ACCESS_TOKEN       personal access token from supabase.com/dashboard/account/tokens
-#   SUPABASE_DB_PASSWORD_DEV    database password of ptapp-dev
-#   SUPABASE_DB_PASSWORD_PROD   database password of ptapp-prod (only needed for prod)
+#   SUPABASE_DB_URL_DEV    ptapp-dev:  Connect -> Session pooler connection string, with the password filled in
+#   SUPABASE_DB_URL_PROD   ptapp-prod: same (only needed for prod)
 
 on:
   push:
@@ -31,8 +33,7 @@ jobs:
   migrate:
     runs-on: ubuntu-latest
     env:
-      TARGET: ${{ github.event.inputs.target || 'dev' }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      DB_URL: ${{ (github.event.inputs.target || 'dev') == 'prod' && secrets.SUPABASE_DB_URL_PROD || secrets.SUPABASE_DB_URL_DEV }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,21 +41,15 @@ jobs:
         with:
           version: latest
 
-      - name: Select project
+      - name: Check secret
         run: |
-          if [ "$TARGET" = "prod" ]; then
-            echo "PROJECT_REF=mrtlcydbqittctgxmytb" >> "$GITHUB_ENV"
-            echo "SUPABASE_DB_PASSWORD=${{ secrets.SUPABASE_DB_PASSWORD_PROD }}" >> "$GITHUB_ENV"
-          else
-            echo "PROJECT_REF=affwaibqllxqwgycejxu" >> "$GITHUB_ENV"
-            echo "SUPABASE_DB_PASSWORD=${{ secrets.SUPABASE_DB_PASSWORD_DEV }}" >> "$GITHUB_ENV"
+          if [ -z "$DB_URL" ]; then
+            echo "::error::Database URL secret is missing for target ${{ github.event.inputs.target || 'dev' }}"
+            exit 1
           fi
 
-      - name: Link project
-        run: supabase link --project-ref "$PROJECT_REF" --debug
-
-      - name: Show pending migrations
-        run: supabase migration list --remote --password "$SUPABASE_DB_PASSWORD"
+      - name: Show migrations
+        run: supabase migration list --db-url "$DB_URL"
 
       - name: Apply migrations
-        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --db-url "$DB_URL" --yes
