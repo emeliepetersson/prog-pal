@@ -51,7 +51,7 @@ jobs:
           fi
 
       - name: Link project
-        run: supabase link --project-ref "$PROJECT_REF"
+        run: supabase link --project-ref "$PROJECT_REF" --debug
 
       - name: Show pending migrations
         run: supabase migration list --remote --password "$SUPABASE_DB_PASSWORD"
