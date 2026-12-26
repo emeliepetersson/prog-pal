@@ -49,7 +49,7 @@ jobs:
           fi
 
       - name: Show migrations
-        run: supabase migration list --db-url "$DB_URL"
+        run: supabase migration list --remote="$DB_URL"
 
       - name: Apply migrations
-        run: supabase db push --db-url "$DB_URL" --yes
+        run: supabase db push --remote="$DB_URL" --yes
